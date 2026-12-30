@@ -14,9 +14,10 @@ html, body { height:100%; }
 body { background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.4; transition:background-color .25s; }
 button, input { font:inherit; color:inherit; }
 button { cursor:pointer; border:0; }
+button, #card { touch-action:manipulation; user-select:none; -webkit-user-select:none; }
 :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
 [hidden] { display:none !important; }
-.screen { min-height:100dvh; max-width:560px; margin:auto; padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:24px; }
+.screen { min-height:100vh; min-height:100dvh; max-width:560px; margin:auto; padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:24px; }
 h1 { font-size:2.6rem; line-height:1; font-weight:900; letter-spacing:-.03em; }
 h2 { font-size:1rem; font-weight:700; margin-bottom:10px; }
 .sub { opacity:.8; margin-top:8px; }
@@ -43,10 +44,10 @@ input::placeholder { color:#ffffffa0; }
 .bottom { margin-top:auto; display:grid; gap:10px; }
 .small { font-size:.85rem; opacity:.8; text-align:center; }
 
-#game { height:100dvh; gap:12px; }
+#game { height:100vh; height:100dvh; min-height:0; gap:12px; }
 .top { display:flex; justify-content:space-between; align-items:center; font-weight:700; }
 .top button { padding:10px 14px; background:#0000002e; border-radius:10px; font-weight:700; }
-#card { flex:1; min-height:0; overflow-y:auto; width:100%; background:none; text-align:left; display:flex; flex-direction:column; padding:8px 4px; }
+#card { touch-action:pan-y; flex:1; min-height:0; overflow-y:auto; width:100%; background:none; text-align:left; display:flex; flex-direction:column; padding:8px 4px; }
 #card > div { margin:auto 0; width:100%; }
 #kind { font-size:1.15rem; font-weight:800; margin-bottom:14px; }
 #text { font-size:clamp(1.5rem,7vw,2.3rem); line-height:1.22; font-weight:800; letter-spacing:-.015em; overflow-wrap:anywhere; }
@@ -137,17 +138,17 @@ const CARDS = {
   sfida: [
     [1,"{a}, imita qualcuno del gruppo. Se nessuno indovina chi è entro 20 secondi, bevi {s}."],
     [1,"{a}, di' sei marche di birra in 10 secondi oppure bevi {s}."],
-    [1,"{a}, racconta una barzelletta. Se ridono almeno in tre distribuisci {s}, altrimenti li bevi tu."],
-    [1,"{a}, resta in equilibrio su un piede fino al tuo prossimo turno oppure bevi {s}."],
+    [1,"{a}, racconta una barzelletta. Se ridono almeno in due distribuisci {s}, altrimenti bevi {s}."],
+    [1,"{a}, resta in equilibrio su un piede per 30 secondi a occhi chiusi oppure bevi {s}."],
     [1,"{a}, canta il ritornello di una canzone senza le parole. Se nessuno la indovina, bevi {s}."],
     [1,"{a}, di' l'alfabeto al contrario dalla H alla A. Se sbagli, bevi {s}."],
     [1,"{a}, fai la telecronaca di quello che sta facendo {b} per 20 secondi oppure bevi {s}."],
-    [1,"{a}, vendi a {b} l'oggetto più inutile che vedi nella stanza. {b} decide se bevi {s} o se li distribuisci."],
+    [1,"{a}, vendi a {b} l'oggetto più inutile che vedi nella stanza. Se {b} lo compra distribuisci {s}, altrimenti bevi {s}."],
     [1,"{a}, chiudi gli occhi e di' di che colore è la maglia di {b}. Se sbagli, bevi {s}."],
     [1,"{a}, parla per 30 secondi del formaggio senza fermarti. Se ti blocchi, bevi {s}."],
     [1,"{a}, fai un complimento sincero a {b} e a {c}, oppure bevi {s}."],
     [1,"{a}, di' tre volte di fila e veloce «trentatré trentini». Se ti inceppi, bevi {s}."],
-    [1,"{a}, mima un film. Se il gruppo lo indovina in 30 secondi distribuisci {s}, altrimenti li bevi."],
+    [1,"{a}, mima un film. Se il gruppo lo indovina in 30 secondi distribuisci {s}, altrimenti bevi {s}."],
     [1,"{a}, elenca i nomi di tutti i presenti in ordine alfabetico. Un errore vale {s}."],
     [1,"{a}, parla come un navigatore satellitare e guida {b} fino alla cucina, oppure bevi {s}."],
     [1,"{a}, fai ridere {b} in 20 secondi senza toccare nessuno. Chi perde beve {s}."],
@@ -170,7 +171,7 @@ const CARDS = {
     [1,"{a} contro {b}: gara di passi di danza. Il gruppo vota, chi perde beve {s}."],
     [1,"{a} contro {b}: chi trattiene di più una nota cantata? Chi perde beve {s}."],
     [1,"{a} e {b} contano a voce alta fino a 20, un numero a testa, dicendo «bum» al posto dei multipli di 3. Chi sbaglia beve {s}."],
-    [1,"{a} e {b} mostrano insieme da 1 a 5 dita. Somma pari: beve {a}. Somma dispari: beve {b}. Valgono {s}."],
+    [1,"{a} e {b} mostrano insieme da 1 a 5 dita. Somma pari: beve {a}. Somma dispari: beve {b}. In palio: {s}."],
     [1,"{a} contro {b}: il primo che tocca qualcosa di verde distribuisce {s}."],
     [1,"{a} e {b} parlano solo facendosi domande. Chi risponde o si blocca beve {s}."],
     [2,"{a} contro {b}: chi ha più notifiche non lette sul telefono beve {s}."],
@@ -255,7 +256,7 @@ const CARDS = {
     [1,"{a}, qual è stata la tua prima impressione di {b}? Rispondi o bevi {s}."],
     [1,"{a}, qual è la tua figuraccia peggiore? Rispondi o bevi {s}."],
     [1,"{a}, con chi del gruppo faresti una rapina, e con chi mai? Rispondi o bevi {s}."],
-    [1,"{a}, qual è il cibo preferito di {b}? Se sbagli bevi {s}, se indovini li beve {b}."],
+    [1,"{a}, qual è il cibo preferito di {b}? Se sbagli bevi {s}, se indovini beve {b}."],
     [1,"{a}, cosa faresti con un milione di euro da spendere entro domani? Rispondi o bevi {s}."],
     [1,"{a}, di' due verità e una bugia. Chi non trova la bugia beve {s}."],
     [2,"{a}, qual è la bugia più grossa che hai detto a qualcuno in questa stanza? Rispondi o bevi {s}."],
@@ -304,14 +305,14 @@ const HINTS = {1:"Va bene anche tra persone che si conoscono poco.",2:"Ex, cotte
 
 const $ = id => document.getElementById(id);
 const KEY = "ultimo-giro";
-let st = {players:[], spice:2, sips:2, length:50, ny:true, deck:null, pos:0};
+let st = {players:[], spice:2, sips:2, length:50, ny:true, deck:null, pos:0, seen:[], dirty:false};
 try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
 const rnd = n => Math.floor(Math.random() * n);
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-function buildDeck() {
+function buildDeck(size = st.length) {
   const used = Object.fromEntries(st.players.map(p => ["_" + p, 0]));
   // Sceglie chi è uscito meno volte, così nessuno resta fermo.
   const pick = n => {
@@ -325,11 +326,12 @@ function buildDeck() {
     return {kind, text:card[1], who:{a, b, c}, s:1 + rnd(st.sips), note:card[2], endText:card[3]};
   };
   const pools = {};
-  for (const k in CARDS) if (k !== "anno" || st.ny) pools[k] = shuffle(CARDS[k].filter(c => c[0] <= st.spice));
+  for (const k in CARDS) if (k !== "anno" || st.ny) pools[k] = shuffle(CARDS[k].filter(c => c[0] <= st.spice))
+    .sort((x, y) => st.seen.includes(y[1]) - st.seen.includes(x[1])); // si pesca dal fondo: prima le carte mai viste
   const deck = [], ends = [];
   let last = "", lastRule = -9;
-  while (deck.length < st.length) {
-    const i = deck.length, left = st.length - i;
+  while (deck.length < size) {
+    const i = deck.length, left = size - i;
     if (i && i % 15 === 0 && last !== "acqua") { deck.push({kind:"acqua", text:WATER[(i / 15) % 2], who:{}}); last = "acqua"; continue; }
     const due = ends.findIndex(e => e.at <= i);
     if (due >= 0) { deck.push(ends.splice(due, 1)[0].card); last = "fine"; continue; }
@@ -373,7 +375,7 @@ function renderSetup() {
   st.players.forEach((p, i) => {
     const b = document.createElement("button");
     b.textContent = p; b.setAttribute("aria-label", "Togli " + p);
-    b.onclick = () => { st.players.splice(i, 1); st.deck = null; save(); renderSetup(); };
+    b.onclick = () => { st.players.splice(i, 1); st.dirty = true; save(); renderSetup(); };
     $("players").append(b);
   });
   $("msg").textContent = n < 3 ? "Servono almeno 3 persone." : "Tocca un nome per toglierlo.";
@@ -382,12 +384,13 @@ function renderSetup() {
   $("spiceHint").textContent = HINTS[st.spice];
   $("ny").checked = st.ny;
   $("start").disabled = n < 3;
-  $("resume").hidden = !(st.deck && st.pos < st.deck.length);
+  $("resume").hidden = !(n > 2 && st.deck && st.pos < st.deck.length);
 }
 
 function renderCard() {
   if (st.pos >= st.deck.length) { st.deck = null; st.pos = 0; save(); show("end"); return; }
   const c = st.deck[st.pos], [label, color] = KINDS[c.kind];
+  if (!st.seen.includes(c.text)) st.seen.push(c.text);
   document.body.style.backgroundColor = color;
   $("kind").textContent = label;
   fill($("text"), c.text, c);
@@ -402,15 +405,16 @@ function renderCard() {
   save();
 }
 
-let lock = null;
-async function awake() { try { lock = await navigator.wakeLock.request("screen"); } catch (e) {} }
+let lock = null, lastTap = 0;
+async function awake() { if (lock && !lock.released) return; try { lock = await navigator.wakeLock.request("screen"); } catch (e) {} }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("game").hidden) awake(); });
 
 function play(fresh) {
-  if (fresh) { st.deck = buildDeck(); st.pos = 0; }
+  // Se nomi o impostazioni sono cambiati, rimescola solo le carte che mancano.
+  if (fresh || st.dirty) { st.deck = buildDeck(fresh ? st.length : st.deck.length - st.pos); st.pos = 0; st.dirty = false; }
+  lastTap = Date.now();
   show("game"); renderCard(); awake();
 }
-let lastTap = 0;
 function next() { const t = Date.now(); if (t - lastTap < 250) return; lastTap = t; st.pos++; renderCard(); }
 
 $("form").onsubmit = e => {
@@ -418,13 +422,13 @@ $("form").onsubmit = e => {
   const name = $("name").value.trim().replace(/\s+/g, " ");
   if (!name) return;
   if (st.players.some(p => p.toLowerCase() === name.toLowerCase())) { $("msg").textContent = "Questo nome c'è già: aggiungi un'iniziale."; return; }
-  st.players.push(name); st.deck = null; $("name").value = ""; save(); renderSetup(); $("name").focus();
+  st.players.push(name); st.dirty = true; $("name").value = ""; save(); renderSetup(); $("name").focus();
 };
-document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { st[b.parentNode.dataset.key] = +b.dataset.v; save(); renderSetup(); });
-$("ny").onchange = e => { st.ny = e.target.checked; save(); };
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { st[b.parentNode.dataset.key] = +b.dataset.v; st.dirty = true; save(); renderSetup(); });
+$("ny").onchange = e => { st.ny = e.target.checked; st.dirty = true; save(); };
 $("start").onclick = () => play(true);
 $("resume").onclick = () => play(false);
-$("again").onclick = () => play(true);
+$("again").onclick = () => { if (Date.now() - lastTap > 800) play(true); }; // evita il doppio tocco sull'ultima carta
 $("next").onclick = next;
 $("card").onclick = next;
 $("back").onclick = () => { if (st.pos) { st.pos--; renderCard(); } };
