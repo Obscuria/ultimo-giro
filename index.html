@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14213d">
+<title>Ultimo Giro</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥂</text></svg>">
+<style>
+:root { --bg:#14213d; --ink:#fff; --accent:#ffc83d; }
+* { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; }
+body { background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.4; transition:background-color .25s; }
+button, input { font:inherit; color:inherit; }
+button { cursor:pointer; border:0; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+[hidden] { display:none !important; }
+.screen { min-height:100dvh; max-width:560px; margin:auto; padding:calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:24px; }
+h1 { font-size:2.6rem; line-height:1; font-weight:900; letter-spacing:-.03em; }
+h2 { font-size:1rem; font-weight:700; margin-bottom:10px; }
+.sub { opacity:.8; margin-top:8px; }
+.love { margin-bottom:18px; font-size:1.05rem; font-weight:600; }
+.love strong { color:var(--accent); font-weight:900; }
+.love i { display:inline-block; font-style:normal; animation:beat 1.4s ease-in-out infinite; }
+@keyframes beat { 0%,40%,100% { transform:scale(1); } 20% { transform:scale(1.25); } }
+form { display:flex; gap:8px; }
+input[type=text] { flex:1; min-width:0; padding:14px; font-size:1.05rem; border-radius:12px; border:2px solid #ffffff40; background:#ffffff12; }
+input::placeholder { color:#ffffffa0; }
+.add { padding:0 18px; border-radius:12px; background:#ffffff26; font-weight:700; }
+#players { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+#players button { padding:9px 14px; border-radius:99px; background:#ffffff1f; font-weight:600; max-width:100%; overflow-wrap:anywhere; }
+#players button::after { content:"×"; margin-left:8px; opacity:.7; }
+.seg { display:flex; gap:4px; padding:4px; border-radius:14px; background:#ffffff14; }
+.seg button { flex:1; padding:11px 4px; border-radius:10px; background:none; font-weight:600; font-size:.95rem; }
+.seg button[aria-pressed=true] { background:#fff; color:#14213d; }
+.hint { font-size:.9rem; opacity:.8; margin-top:8px; min-height:1.3em; }
+.check { display:flex; gap:12px; align-items:center; font-weight:600; }
+.check input { width:24px; height:24px; accent-color:var(--accent); }
+.main { width:100%; padding:17px; border-radius:14px; background:var(--accent); color:#14213d; font-size:1.15rem; font-weight:800; }
+.main:disabled { opacity:.45; cursor:not-allowed; }
+.second { width:100%; padding:14px; border-radius:14px; background:#ffffff1f; font-weight:700; }
+.bottom { margin-top:auto; display:grid; gap:10px; }
+.small { font-size:.85rem; opacity:.8; text-align:center; }
+
+#game { height:100dvh; gap:12px; }
+.top { display:flex; justify-content:space-between; align-items:center; font-weight:700; }
+.top button { padding:10px 14px; background:#0000002e; border-radius:10px; font-weight:700; }
+#card { flex:1; min-height:0; overflow-y:auto; width:100%; background:none; text-align:left; display:flex; flex-direction:column; padding:8px 4px; }
+#card > div { margin:auto 0; width:100%; }
+#kind { font-size:1.15rem; font-weight:800; margin-bottom:14px; }
+#text { font-size:clamp(1.5rem,7vw,2.3rem); line-height:1.22; font-weight:800; letter-spacing:-.015em; overflow-wrap:anywhere; }
+#text b { font-weight:900; text-decoration:underline; text-decoration-thickness:.09em; text-underline-offset:.13em; }
+#rules { display:grid; gap:6px; font-size:.88rem; }
+#rules p { background:#0000002e; padding:9px 12px; border-radius:10px; overflow-wrap:anywhere; }
+.nav { display:flex; gap:10px; }
+.nav button { padding:16px; border-radius:14px; font-weight:800; background:#0000002e; }
+.nav #next { flex:1; background:#fff; color:#14213d; }
+.nav button:disabled { opacity:.35; }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; } }
+</style>
+</head>
+<body>
+
+<main id="setup" class="screen">
+  <header>
+    <p class="love">Vibecoded with love <i aria-hidden="true">💜</i> by <strong>Obscuria</strong></p>
+    <h1>Ultimo Giro 🥂</h1>
+    <p class="sub">Un telefono, tutto il gruppo. Leggete a turno ad alta voce.</p>
+  </header>
+  <section>
+    <h2 id="count">Chi gioca?</h2>
+    <form id="form">
+      <input id="name" type="text" maxlength="18" placeholder="Nome" aria-label="Nome di chi gioca" autocomplete="off" enterkeyhint="done">
+      <button class="add">Aggiungi</button>
+    </form>
+    <div id="players"></div>
+    <p class="hint" id="msg" role="status"></p>
+  </section>
+  <section>
+    <h2>Livello</h2>
+    <div class="seg" data-key="spice"><button data-v="1">Tranquillo</button><button data-v="2">Piccante</button><button data-v="3">Senza filtri</button></div>
+    <p class="hint" id="spiceHint"></p>
+  </section>
+  <section>
+    <h2>Sorsi massimi per carta</h2>
+    <div class="seg" data-key="sips"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+  </section>
+  <section>
+    <h2>Durata</h2>
+    <div class="seg" data-key="length"><button data-v="30">30 carte</button><button data-v="50">50 carte</button><button data-v="80">80 carte</button></div>
+  </section>
+  <label class="check"><input type="checkbox" id="ny"> Carte di Capodanno</label>
+  <div class="bottom">
+    <button class="main" id="start">Inizia</button>
+    <button class="second" id="resume" hidden>Riprendi la partita</button>
+    <p class="small">Solo per maggiorenni. Si gioca a sorsi, anche analcolici. Ogni carta si può saltare. Chi beve non guida.</p>
+  </div>
+</main>
+
+<main id="game" class="screen" hidden>
+  <div class="top"><button id="quit">Esci</button><span id="progress"></span></div>
+  <div id="card" aria-live="polite"><div><p id="kind"></p><p id="text"></p></div></div>
+  <div id="rules"></div>
+  <div class="nav"><button id="back">Indietro</button><button id="next">Avanti</button></div>
+</main>
+
+<main id="end" class="screen" hidden>
+  <header>
+    <h1>Fine del giro 🎉</h1>
+    <p class="sub">Un bicchiere d'acqua per tutti, poi si decide se ripartire.</p>
+  </header>
+  <div class="bottom">
+    <button class="main" id="again">Un'altra partita</button>
+    <button class="second" id="home">Cambia nomi o impostazioni</button>
+    <p class="small">Prima di andare via: chi guida non ha bevuto, vero?</p>
+  </div>
+</main>
+
+<script>
+"use strict";
+/* CARTE: [livello, testo]  oppure per le regole [livello, testo, promemoria, testo di fine]
+   {a} {b} {c} = giocatori a caso, {s} = numero di sorsi. Aggiungetene quante volete. */
+const KINDS = {
+  sfida:  ["🎯 Sfida",            "#b3261e"],
+  duello: ["⚔️ Duello",           "#8a3a00"],
+  voto:   ["👉 Votazione",        "#5b2a9d"],
+  mai:    ["🙈 Non ho mai",       "#00616b"],
+  gruppo: ["🍻 Tutti insieme",    "#1557b0"],
+  domanda:["💬 Domanda",          "#a01860"],
+  regola: ["📜 Nuova regola",     "#1d6b34"],
+  fine:   ["✅ Regola finita",    "#1d6b34"],
+  anno:   ["🎆 Capodanno",        "#7a5200"],
+  acqua:  ["💧 Pausa acqua",      "#0b5a83"]
+};
+const CARDS = {
+  sfida: [
+    [1,"{a}, imita qualcuno del gruppo. Se nessuno indovina chi è entro 20 secondi, bevi {s}."],
+    [1,"{a}, di' sei marche di birra in 10 secondi oppure bevi {s}."],
+    [1,"{a}, racconta una barzelletta. Se ridono almeno in tre distribuisci {s}, altrimenti li bevi tu."],
+    [1,"{a}, resta in equilibrio su un piede fino al tuo prossimo turno oppure bevi {s}."],
+    [1,"{a}, canta il ritornello di una canzone senza le parole. Se nessuno la indovina, bevi {s}."],
+    [1,"{a}, di' l'alfabeto al contrario dalla H alla A. Se sbagli, bevi {s}."],
+    [1,"{a}, fai la telecronaca di quello che sta facendo {b} per 20 secondi oppure bevi {s}."],
+    [1,"{a}, vendi a {b} l'oggetto più inutile che vedi nella stanza. {b} decide se bevi {s} o se li distribuisci."],
+    [1,"{a}, chiudi gli occhi e di' di che colore è la maglia di {b}. Se sbagli, bevi {s}."],
+    [1,"{a}, parla per 30 secondi del formaggio senza fermarti. Se ti blocchi, bevi {s}."],
+    [1,"{a}, fai un complimento sincero a {b} e a {c}, oppure bevi {s}."],
+    [1,"{a}, di' tre volte di fila e veloce «trentatré trentini». Se ti inceppi, bevi {s}."],
+    [1,"{a}, mima un film. Se il gruppo lo indovina in 30 secondi distribuisci {s}, altrimenti li bevi."],
+    [1,"{a}, elenca i nomi di tutti i presenti in ordine alfabetico. Un errore vale {s}."],
+    [1,"{a}, parla come un navigatore satellitare e guida {b} fino alla cucina, oppure bevi {s}."],
+    [1,"{a}, fai ridere {b} in 20 secondi senza toccare nessuno. Chi perde beve {s}."],
+    [2,"{a}, mostra al gruppo l'ultima foto che hai scattato oppure bevi {s}."],
+    [2,"{a}, leggi ad alta voce l'ultimo messaggio che hai inviato oppure bevi {s}."],
+    [2,"{a}, fai la tua migliore frase da rimorchio a una bottiglia, oppure bevi {s}."],
+    [2,"{a}, balla in modo sensuale con una sedia per 15 secondi oppure bevi {s}."],
+    [2,"{a}, scrivi la bio di {b} per un'app di incontri e leggila a tutti, oppure bevi {s}."],
+    [2,"{a}, ricrea la tua peggiore foto profilo di sempre oppure bevi {s}."],
+    [3,"{a}, leggi le ultime tre ricerche fatte sul tuo telefono oppure bevi {s}."],
+    [3,"{a}, imita il tuo ultimo bacio usando la tua mano, oppure bevi {s}."],
+    [3,"{a}, leggi una ricetta o un'etichetta con la voce più sexy che hai, oppure bevi {s}."]
+  ],
+  duello: [
+    [1,"{a} contro {b}: sasso, carta, forbici al meglio di tre. Chi perde beve {s}."],
+    [1,"{a} contro {b}: guardatevi negli occhi. Chi ride per primo beve {s}."],
+    [1,"{a} contro {b}: braccio di ferro. Chi perde beve {s}."],
+    [1,"{a} e {b} dicono a turno un animale, senza ripetersi. Chi si blocca beve {s}."],
+    [1,"{a} e {b} dicono a turno una città italiana, senza ripetersi. Chi si blocca beve {s}."],
+    [1,"{a} contro {b}: gara di passi di danza. Il gruppo vota, chi perde beve {s}."],
+    [1,"{a} contro {b}: chi trattiene di più una nota cantata? Chi perde beve {s}."],
+    [1,"{a} e {b} contano a voce alta fino a 20, un numero a testa, dicendo «bum» al posto dei multipli di 3. Chi sbaglia beve {s}."],
+    [1,"{a} e {b} mostrano insieme da 1 a 5 dita. Somma pari: beve {a}. Somma dispari: beve {b}. Valgono {s}."],
+    [1,"{a} contro {b}: il primo che tocca qualcosa di verde distribuisce {s}."],
+    [1,"{a} e {b} parlano solo facendosi domande. Chi risponde o si blocca beve {s}."],
+    [2,"{a} contro {b}: chi ha più notifiche non lette sul telefono beve {s}."],
+    [2,"{a} e {b} si fanno a turno un complimento sempre più esagerato. Chi ride beve {s}."],
+    [2,"{a} e {b} raccontano il loro peggiore appuntamento. Il gruppo vota il più disastroso: chi perde beve {s}."],
+    [3,"{a} e {b} dicono a turno un sinonimo di «fare l'amore». Chi si blocca beve {s}."]
+  ],
+  voto: [
+    [1,"Al tre, indicate chi arriverebbe in ritardo al proprio matrimonio. Chi riceve più voti beve {s}."],
+    [1,"Al tre, indicate chi sopravvivrebbe meno a un'apocalisse zombie. Chi riceve più voti beve {s}."],
+    [1,"Al tre, indicate chi diventerebbe famoso per il motivo sbagliato. Chi riceve più voti beve {s}."],
+    [1,"Al tre, indicate chi si addormenterà per primo stasera. Chi riceve più voti beve {s}."],
+    [1,"Al tre, indicate chi cucina peggio. Chi riceve più voti beve {s}."],
+    [1,"Al tre, indicate chi perderebbe il telefono in casa propria. Chi riceve più voti beve {s}."],
+    [1,"Al tre, indicate a chi affidereste la vita. Chi riceve più voti distribuisce {s}."],
+    [1,"Al tre, indicate chi spende di più in cose inutili. Chi riceve più voti beve {s}."],
+    [1,"Al tre, indicate chi risponde ai messaggi dopo tre giorni. Chi riceve più voti beve {s}."],
+    [1,"Al tre, indicate chi finirebbe in una setta senza accorgersene. Chi riceve più voti beve {s}."],
+    [2,"Al tre, indicate chi scriverebbe a un ex stasera. Chi riceve più voti beve {s}."],
+    [2,"Al tre, indicate chi si innamora più in fretta. Chi riceve più voti beve {s}."],
+    [2,"Al tre, indicate chi ha il segreto più grosso. Chi riceve più voti beve {s}."],
+    [2,"Al tre, indicate chi fa più il filo a chiunque. Chi riceve più voti beve {s}."],
+    [2,"Al tre, indicate chi stalkera meglio sui social. Chi riceve più voti beve {s}."],
+    [3,"Al tre, indicate chi ha la vita sessuale più avventurosa. Chi riceve più voti beve {s}."],
+    [3,"Al tre, indicate chi avrebbe più successo su OnlyFans. Chi riceve più voti beve {s}."],
+    [3,"Al tre, indicate chi si pentirebbe di più se leggessimo le sue chat. Chi riceve più voti beve {s}."]
+  ],
+  mai: [
+    [1,"Non ho mai fatto finta di non vedere qualcuno per strada. Chi l'ha fatto beve {s}."],
+    [1,"Non ho mai perso un volo o un treno per colpa mia. Chi l'ha fatto beve {s}."],
+    [1,"Non ho mai riciclato un regalo. Chi l'ha fatto beve {s}."],
+    [1,"Non ho mai pianto per un film d'animazione. Chi l'ha fatto beve {s}."],
+    [1,"Non ho mai finto un impegno per restare a casa. Chi l'ha fatto beve {s}."],
+    [1,"Non ho mai mangiato qualcosa caduto per terra. Chi l'ha fatto beve {s}."],
+    [1,"Non ho mai detto «sto arrivando» senza essere ancora uscito di casa. Chi l'ha fatto beve {s}."],
+    [1,"Non ho mai rotto qualcosa a casa di altri senza dirlo. Chi l'ha fatto beve {s}."],
+    [1,"Non ho mai dormito durante una lezione o una riunione. Chi l'ha fatto beve {s}."],
+    [2,"Non ho mai mandato un messaggio alla persona sbagliata. Chi l'ha fatto beve {s}."],
+    [2,"Non ho mai scritto a un ex dopo mezzanotte. Chi l'ha fatto beve {s}."],
+    [2,"Non ho mai baciato qualcuno di cui non ricordo il nome. Chi l'ha fatto beve {s}."],
+    [2,"Non ho mai avuto una cotta per l'amico o l'amica di un ex. Chi l'ha fatto beve {s}."],
+    [2,"Non ho mai controllato i social di un ex nell'ultimo mese. Chi l'ha fatto beve {s}."],
+    [2,"Non ho mai lasciato qualcuno per messaggio. Chi l'ha fatto beve {s}."],
+    [3,"Non ho mai mandato una foto bollente. Chi l'ha fatto beve {s}."],
+    [3,"Non ho mai fatto sesso in un luogo pubblico. Chi l'ha fatto beve {s}."],
+    [3,"Non ho mai finto un orgasmo. Chi l'ha fatto beve {s}."],
+    [3,"Non ho mai avuto un'avventura di una notte. Chi l'ha fatto beve {s}."],
+    [3,"Non ho mai sognato qualcuno di questa stanza in quel senso. Chi l'ha fatto beve {s}."]
+  ],
+  gruppo: [
+    [1,"Tutti in piedi! L'ultima persona ad alzarsi beve {s}."],
+    [1,"L'ultima persona a toccare il pavimento beve {s}."],
+    [1,"Categoria: marche di automobili. Comincia {a}, poi in senso orario. Chi si blocca beve {s}."],
+    [1,"Categoria: serie TV. Comincia {a}, poi in senso orario. Chi si blocca beve {s}."],
+    [1,"Categoria: cose che si trovano in un bagno. Comincia {a}, poi in senso orario. Chi si blocca beve {s}."],
+    [1,"Categoria: calciatori italiani. Comincia {a}, poi in senso orario. Chi si blocca beve {s}."],
+    [1,"Categoria: tipi di pasta. Comincia {a}, poi in senso orario. Chi si blocca beve {s}."],
+    [1,"Rime! {a} dice una parola, poi in senso orario ognuno fa una rima. Chi si blocca beve {s}."],
+    [1,"Storia a catena: {a} dice una parola, il prossimo la ripete e ne aggiunge una. Chi sbaglia beve {s}."],
+    [1,"Contate fino al numero dei presenti senza accordarvi. Se due parlano insieme, quei due bevono {s} e si ricomincia una volta sola."],
+    [1,"Beve {s} chi ha il telefono in mano. Chi sta leggendo è salvo."],
+    [1,"Beve {s} chi ha la batteria del telefono più scarica."],
+    [1,"Beve {s} chi è nato nei mesi estivi."],
+    [1,"Beve {s} chi indossa qualcosa di nero."],
+    [1,"Chi abita più lontano da qui distribuisce {s}."],
+    [1,"Chi ha dormito meno stanotte distribuisce {s}."],
+    [1,"Pizza con l'ananas: sì o no? Votate al tre. La minoranza beve {s}."],
+    [1,"Mare o montagna? Votate al tre. La minoranza beve {s}."],
+    [1,"Superpotere: volare o essere invisibili? Votate al tre. La minoranza beve {s}."],
+    [1,"Viaggio nel passato o nel futuro? Votate al tre. La minoranza beve {s}."],
+    [1,"{a} pensa a un numero da 1 a 20. Tutti ne dicono uno: chi va più lontano beve {s}."],
+    [1,"Fate la ola partendo da {a}. Chi rompe l'onda beve {s}."],
+    [1,"Brindisi! {a} propone a cosa. Tutti bevono un sorso."],
+    [2,"Beve {s} chi ha un'app di incontri sul telefono."],
+    [2,"Restare amici con un ex: sì o no? Votate al tre. La minoranza beve {s}."],
+    [2,"Perdonare un tradimento: sì o no? Votate al tre. La minoranza beve {s}."],
+    [3,"Luci accese o spente? Votate al tre. La minoranza beve {s}."],
+    [3,"Beve {s} chi ha fatto sesso nell'ultima settimana. Oppure chi non l'ha fatto: decide {a}."]
+  ],
+  domanda: [
+    [1,"{a}, qual è la cosa più stupida che hai comprato quest'anno? Rispondi o bevi {s}."],
+    [1,"{a}, qual è stata la tua prima impressione di {b}? Rispondi o bevi {s}."],
+    [1,"{a}, qual è la tua figuraccia peggiore? Rispondi o bevi {s}."],
+    [1,"{a}, con chi del gruppo faresti una rapina, e con chi mai? Rispondi o bevi {s}."],
+    [1,"{a}, qual è il cibo preferito di {b}? Se sbagli bevi {s}, se indovini li beve {b}."],
+    [1,"{a}, cosa faresti con un milione di euro da spendere entro domani? Rispondi o bevi {s}."],
+    [1,"{a}, di' due verità e una bugia. Chi non trova la bugia beve {s}."],
+    [2,"{a}, qual è la bugia più grossa che hai detto a qualcuno in questa stanza? Rispondi o bevi {s}."],
+    [2,"{a}, qual è la cosa che ti fa perdere subito interesse per qualcuno? Rispondi o bevi {s}."],
+    [2,"{a}, a quanti anni il tuo primo bacio, e com'è stato? Rispondi o bevi {s}."],
+    [2,"{a}, quale personaggio famoso porteresti a cena? Il gruppo può giudicare. Rispondi o bevi {s}."],
+    [3,"{a}, qual è il posto più strano in cui l'hai fatto? Rispondi o bevi {s}."],
+    [3,"{a}, qual è una fantasia che non hai mai raccontato? Rispondi o bevi {s}."],
+    [3,"{a}, qual è stata la tua peggiore figuraccia a letto? Rispondi o bevi {s}."]
+  ],
+  regola: [
+    [1,"Vietato chiamarsi per nome. Chi sbaglia beve un sorso.","Vietato chiamarsi per nome","Potete di nuovo chiamarvi per nome."],
+    [1,"Vietato dire «sì» e «no». Chi sbaglia beve un sorso.","Vietato dire «sì» e «no»","Potete di nuovo dire «sì» e «no»."],
+    [1,"Si beve solo con la mano sinistra. Chi sbaglia beve un altro sorso.","Si beve solo con la sinistra","Potete bere di nuovo con la mano che volete."],
+    [1,"{a} e {b} sono anime gemelle: quando uno beve, beve anche l'altro.","{a} e {b} bevono insieme","{a} e {b} non bevono più insieme."],
+    [1,"{a} è il Pollice: quando appoggia il pollice sul tavolo, l'ultimo a imitare beve un sorso.","Occhio al pollice di {a}","{a} non è più il Pollice."],
+    [1,"{a} parla solo in terza persona. Ogni errore vale un sorso.","{a} parla in terza persona","{a}, puoi tornare a parlare normalmente."],
+    [1,"{a} è il re o la regina delle domande: chi risponde a una sua domanda beve un sorso.","Non rispondete alle domande di {a}","Potete rispondere di nuovo a {a}."],
+    [1,"Vietato indicare con il dito, votazioni escluse. Chi sbaglia beve un sorso.","Vietato indicare con il dito","Potete di nuovo indicare con il dito."],
+    [1,"{a} inventa una regola valida per tutti. Chi sbaglia beve un sorso.","La regola inventata da {a}","La regola inventata da {a} non vale più."],
+    [1,"Prima di bere bisogna dire «alla salute di {a}». Chi se lo dimentica beve un altro sorso.","Si beve «alla salute di {a}»","Non serve più brindare a {a}."],
+    [1,"Vietate le parolacce. Ognuna vale un sorso.","Vietate le parolacce","Potete tornare a esprimervi liberamente."],
+    [2,"{a} e {b} si chiamano solo «amore». Ogni errore vale un sorso.","{a} e {b} si chiamano «amore»","{a} e {b} possono smettere di chiamarsi «amore»."],
+    [2,"{a} deve fare un complimento a chiunque beva. Se se ne dimentica, beve un sorso.","{a} fa un complimento a chi beve","{a}, basta complimenti."]
+  ],
+  anno: [
+    [1,"{a}, di' il tuo buon proposito per l'anno nuovo. Il gruppo vota: se non ci crede nessuno, bevi {s}."],
+    [1,"Beve {s} chi ha già rinunciato ai propositi dell'anno scorso."],
+    [1,"Al tre, indicate chi cambierà di più nell'anno nuovo. Chi riceve più voti distribuisce {s}."],
+    [1,"{a}, riassumi il tuo anno in tre parole oppure bevi {s}."],
+    [1,"A turno, ognuno dice il momento più bello dell'anno. Chi non ne trova uno beve {s}."],
+    [1,"Beve {s} chi indossa qualcosa di rosso. Se nessuno ce l'ha, bevono tutti un sorso."],
+    [1,"{a}, fai il conto alla rovescia da 10 in una lingua che non sia l'italiano, oppure bevi {s}."],
+    [1,"{a}, fai una previsione per l'anno di {b}. Se {b} ride, beve {s}."],
+    [1,"Panettone o pandoro? Votate al tre. La minoranza beve {s}."],
+    [1,"Beve {s} chi ha mangiato più lenticchie, o chi ne mangerà di più."],
+    [1,"{a}, imita il discorso di fine anno del Presidente per 20 secondi, oppure bevi {s}."],
+    [1,"L'ultima persona a gridare «Buon anno!» beve {s}."],
+    [2,"{a}, a chi vorresti mandare gli auguri ma non dovresti? Rispondi o bevi {s}."],
+    [2,"Al tre, indicate chi avrà una nuova storia entro l'estate. Chi riceve più voti beve {s}."],
+    [3,"{a}, qual è stata la tua notte migliore di quest'anno? Racconta o bevi {s}."]
+  ]
+};
+const WATER = ["Un bicchiere d'acqua per tutti, prima di andare avanti.","Acqua per tutti, e qualcosa da mangiare. Guardate anche se qualcuno ha bisogno di una pausa."];
+const HINTS = {1:"Va bene anche tra persone che si conoscono poco.",2:"Ex, cotte e telefoni in mano.",3:"Domande esplicite sul sesso. Solo se siete tutti d'accordo."};
+
+const $ = id => document.getElementById(id);
+const KEY = "ultimo-giro";
+let st = {players:[], spice:2, sips:2, length:50, ny:true, deck:null, pos:0};
+try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+const rnd = n => Math.floor(Math.random() * n);
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function buildDeck() {
+  const used = Object.fromEntries(st.players.map(p => ["_" + p, 0]));
+  // Sceglie chi è uscito meno volte, così nessuno resta fermo.
+  const pick = n => {
+    const out = shuffle([...st.players]).sort((x, y) => used["_" + x] - used["_" + y]).slice(0, n);
+    out.forEach(p => used["_" + p]++);
+    return out;
+  };
+  const make = (kind, card) => {
+    const need = ["{a}", "{b}", "{c}"].filter(k => card[1].includes(k)).length;
+    const [a, b, c] = pick(need);
+    return {kind, text:card[1], who:{a, b, c}, s:1 + rnd(st.sips), note:card[2], endText:card[3]};
+  };
+  const pools = {};
+  for (const k in CARDS) if (k !== "anno" || st.ny) pools[k] = shuffle(CARDS[k].filter(c => c[0] <= st.spice));
+  const deck = [], ends = [];
+  let last = "", lastRule = -9;
+  while (deck.length < st.length) {
+    const i = deck.length, left = st.length - i;
+    if (i && i % 15 === 0 && last !== "acqua") { deck.push({kind:"acqua", text:WATER[(i / 15) % 2], who:{}}); last = "acqua"; continue; }
+    const due = ends.findIndex(e => e.at <= i);
+    if (due >= 0) { deck.push(ends.splice(due, 1)[0].card); last = "fine"; continue; }
+    const ok = Object.keys(pools).filter(k => pools[k].length && k !== last &&
+      (k !== "regola" || (ends.length < 2 && i - lastRule > 4 && left > 12)));
+    if (!ok.length) break;
+    // Peso proporzionale alle carte rimaste.
+    let r = rnd(ok.reduce((t, k) => t + pools[k].length, 0)), kind = ok[0];
+    for (const k of ok) { if (r < pools[k].length) { kind = k; break; } r -= pools[k].length; }
+    const card = make(kind, pools[kind].pop());
+    if (kind === "regola") {
+      card.id = i; lastRule = i;
+      ends.push({at:i + 7 + rnd(4), card:{kind:"fine", text:card.endText, who:card.who, ends:i}});
+    }
+    deck.push(card); last = kind;
+  }
+  return deck;
+}
+
+// I nomi entrano sempre come testo, mai come HTML.
+function fill(el, text, card) {
+  el.textContent = "";
+  for (const part of text.split(/(\{[abcs]\})/)) {
+    const m = part.match(/^\{([abcs])\}$/);
+    if (!m) { el.append(part); continue; }
+    if (m[1] === "s") { el.append(card.s === 1 ? "1 sorso" : card.s + " sorsi"); continue; }
+    const b = document.createElement("b"); b.textContent = card.who[m[1]]; el.append(b);
+  }
+}
+
+function show(id) {
+  for (const s of ["setup", "game", "end"]) $(s).hidden = s !== id;
+  if (id !== "game") document.body.style.backgroundColor = "";
+  scrollTo(0, 0);
+}
+
+function renderSetup() {
+  const n = st.players.length;
+  $("count").textContent = n ? "Chi gioca? (" + n + ")" : "Chi gioca?";
+  $("players").textContent = "";
+  st.players.forEach((p, i) => {
+    const b = document.createElement("button");
+    b.textContent = p; b.setAttribute("aria-label", "Togli " + p);
+    b.onclick = () => { st.players.splice(i, 1); st.deck = null; save(); renderSetup(); };
+    $("players").append(b);
+  });
+  $("msg").textContent = n < 3 ? "Servono almeno 3 persone." : "Tocca un nome per toglierlo.";
+  document.querySelectorAll(".seg button").forEach(b =>
+    b.setAttribute("aria-pressed", st[b.parentNode.dataset.key] === +b.dataset.v));
+  $("spiceHint").textContent = HINTS[st.spice];
+  $("ny").checked = st.ny;
+  $("start").disabled = n < 3;
+  $("resume").hidden = !(st.deck && st.pos < st.deck.length);
+}
+
+function renderCard() {
+  if (st.pos >= st.deck.length) { st.deck = null; st.pos = 0; save(); show("end"); return; }
+  const c = st.deck[st.pos], [label, color] = KINDS[c.kind];
+  document.body.style.backgroundColor = color;
+  $("kind").textContent = label;
+  fill($("text"), c.text, c);
+  $("card").scrollTop = 0;
+  $("progress").textContent = (st.pos + 1) + " di " + st.deck.length;
+  $("back").disabled = st.pos === 0;
+  $("rules").textContent = "";
+  const seen = st.deck.slice(0, st.pos + 1), over = new Set(seen.filter(x => x.kind === "fine").map(x => x.ends));
+  for (const r of seen.slice(0, -1)) if (r.kind === "regola" && !over.has(r.id)) {
+    const p = document.createElement("p"); fill(p, "📜 " + r.note, r); $("rules").append(p);
+  }
+  save();
+}
+
+let lock = null;
+async function awake() { try { lock = await navigator.wakeLock.request("screen"); } catch (e) {} }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("game").hidden) awake(); });
+
+function play(fresh) {
+  if (fresh) { st.deck = buildDeck(); st.pos = 0; }
+  show("game"); renderCard(); awake();
+}
+let lastTap = 0;
+function next() { const t = Date.now(); if (t - lastTap < 250) return; lastTap = t; st.pos++; renderCard(); }
+
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const name = $("name").value.trim().replace(/\s+/g, " ");
+  if (!name) return;
+  if (st.players.some(p => p.toLowerCase() === name.toLowerCase())) { $("msg").textContent = "Questo nome c'è già: aggiungi un'iniziale."; return; }
+  st.players.push(name); st.deck = null; $("name").value = ""; save(); renderSetup(); $("name").focus();
+};
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { st[b.parentNode.dataset.key] = +b.dataset.v; save(); renderSetup(); });
+$("ny").onchange = e => { st.ny = e.target.checked; save(); };
+$("start").onclick = () => play(true);
+$("resume").onclick = () => play(false);
+$("again").onclick = () => play(true);
+$("next").onclick = next;
+$("card").onclick = next;
+$("back").onclick = () => { if (st.pos) { st.pos--; renderCard(); } };
+$("quit").onclick = $("home").onclick = () => { if (lock) lock.release().catch(() => {}); show("setup"); renderSetup(); };
+document.addEventListener("keydown", e => {
+  if ($("game").hidden) return;
+  if (e.key === "ArrowRight") next();
+  if (e.key === "ArrowLeft") $("back").click();
+});
+renderSetup();
+</script>
+</body>
+</html>
