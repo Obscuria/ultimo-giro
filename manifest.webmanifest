@@ -1,0 +1,11 @@
+{
+  "name": "Ultimo Giro",
+  "short_name": "Ultimo Giro",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#14213d",
+  "theme_color": "#14213d",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}
