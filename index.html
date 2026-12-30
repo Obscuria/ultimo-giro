@@ -58,6 +58,34 @@ input::placeholder { color:#ffffffa0; }
 .nav button { padding:16px; border-radius:14px; font-weight:800; background:#0000002e; }
 .nav #next { flex:1; background:#fff; color:#14213d; }
 .nav button:disabled { opacity:.35; }
+/* iPad e schermi grandi */
+@media (min-width:700px) {
+  .screen { max-width:700px; }
+  #game { max-width:1100px; padding-left:36px; padding-right:36px; }
+  #text { font-size:clamp(1.5rem, min(6.5vw, 8.5vh), 4.2rem); }
+  #kind { font-size:1.5rem; }
+  #rules { font-size:1.1rem; }
+}
+/* Orizzontale: impostazioni su due colonne, carta a tutta larghezza */
+@media (orientation:landscape) and (min-width:560px) {
+  .screen { padding-left:calc(28px + env(safe-area-inset-left)); padding-right:calc(28px + env(safe-area-inset-right)); }
+  #setup { max-width:1100px; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:auto auto auto auto 1fr; column-gap:40px; align-items:start; }
+  #setup > * { grid-column:2; margin-top:0; }
+  #setup > header { grid-column:1; grid-row:1; }
+  #setup > section:first-of-type { grid-column:1; grid-row:2 / -1; }
+  #rules { grid-auto-flow:column; grid-auto-columns:1fr; }
+}
+/* Telefono in orizzontale: poca altezza */
+@media (orientation:landscape) and (max-height:500px) {
+  .screen { padding-top:calc(12px + env(safe-area-inset-top)); padding-bottom:calc(12px + env(safe-area-inset-bottom)); gap:16px; }
+  #game { gap:8px; }
+  #text { font-size:clamp(1.25rem, min(5vw, 8vh), 2.2rem); }
+  #kind { font-size:1rem; margin-bottom:6px; }
+  #rules { font-size:.85rem; }
+  #rules p { padding:6px 10px; }
+  .top button { padding:7px 12px; }
+  .nav button { padding:11px 16px; }
+}
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; animation:none !important; } }
 </style>
 </head>
